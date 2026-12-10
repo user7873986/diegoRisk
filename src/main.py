@@ -1,32 +1,38 @@
+from crawlerSAST import SASTCrawler
 from crawlerSCA import SCACrawler
-from predictor import VeriRiskSCAPredictor
+from predictor import SASTPredictor, SCAPredictor
+
 
 def main():
-    predictor = VeriRiskSCAPredictor()
-    crawlerSca = SCACrawler()
+    opcion = input("¿Qué análisis quieres realizar? (1: SCA / 2: SAST): ").strip().lower()
+    url = input("Introduce el link del repo: ").strip()
 
-    print("Realizando analisis SCA....")
-    url = input("Introduce el link del repo")
+    if opcion in ("1", "sca"):
+        print("Realizando análisis SCA...")
+        crawler = SCACrawler()
+        predictor = SCAPredictor()
 
+        datos = crawler.obtener_datos(url)
+        for clave, valor in datos.items():
+            print(f"  {clave}: {valor}")
 
+        resultado = predictor.predecir(**datos)
+        print(f"\nResultado SCA: {resultado}")
 
-    lenguaje,num_deps,antiguedad_repo_anos,contribuidores,edad_paquete_anos = crawlerSca.obtener_datos(url)
+    elif opcion in ("2", "sast"):
+        print("Realizando análisis SAST...")
+        crawler = SASTCrawler()
+        predictor = SASTPredictor()
 
-    print(f"Lenguaje: {lenguaje} ")
-    print(f"{num_deps} dependencias")
-    print(f"{antiguedad_repo_anos} antiguedad en años del repositorio")
-    print(f"{contribuidores} contribuidores")
-    print(f"{edad_paquete_anos} edad media de los paquete")
+        datos = crawler.obtener_datos(url)
+        for clave, valor in datos.items():
+            print(f"  {clave}: {valor}")
 
-    resultado = predictor.predecir(
-        Lenguaje=lenguaje,
-        num_deps=num_deps,
-        edad_anios=antiguedad_repo_anos,
-        contributors=contribuidores,
-        edad_paquete_anios=edad_paquete_anos
-    )
+        resultado = predictor.predecir(**datos)
+        print(f"\nResultado SAST: {resultado}")
 
-    print(f"{resultado}")
+    else:
+        print("Opción no válida. Elige 1 (SCA) o 2 (SAST).")
 
 
 if __name__ == "__main__":
