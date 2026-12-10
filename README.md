@@ -53,8 +53,8 @@ Los modelos en los que se apoya la predicción se han entrenado previamente, y h
 ```text
 diegoRisk/
 ├── models/
-│   └── sca_model.joblib       # Modelo LightGBM + Scaler entrenado para SCA
-│                              # (Pendiente: añadir sast_model.joblib)
+│   ├── sca_model.joblib       # Modelo LightGBM + Scaler entrenado para SCA
+│   └── sast_model.joblib      # Modelo XGBoost entrenado para SAST                    
 ├── src/
 │   ├── crawlerSAST.py         # Clase SASTCrawler (extracción de 19 métricas)
 │   ├── crawlerSCA.py          # Clase SCACrawler (extracción de 5 métricas)
