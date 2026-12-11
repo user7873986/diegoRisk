@@ -53,8 +53,8 @@ Los modelos en los que se apoya la predicción se han entrenado previamente, y h
 ```text
 diegoRisk/
 ├── models/
-│   ├── sca_model.joblib       # Modelo LightGBM + Scaler entrenado para SCA
-│   └── sast_model.joblib      # Modelo XGBoost entrenado para SAST                    
+│   ├── sca_model_lg.joblib       # Modelo LightGBM + Scaler entrenado para SCA
+│   └── sast_model_lg.joblib      # Modelo XGBoost entrenado para SAST                    
 ├── src/
 │   ├── crawlerSAST.py         # Clase SASTCrawler (extracción de 19 métricas)
 │   ├── crawlerSCA.py          # Clase SCACrawler (extracción de 5 métricas)
@@ -63,8 +63,7 @@ diegoRisk/
 ├── LICENSE                    # Licencia del proyecto
 ├── pyproject.toml             # Metadatos y configuración del proyecto Python
 ├── README.md                  # Documentación del proyecto
-├── requirements.txt           # Dependencias de Python
-└── uv.lock                    # Archivo de bloqueo de dependencias (uv)
+└── requirements.txt           # Dependencias de Python
 ```
 
 
