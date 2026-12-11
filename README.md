@@ -35,17 +35,17 @@ Los modelos en los que se apoya la predicción se han entrenado previamente, y h
 
 ### Métricas del modelo de SCA (usa LightGBM)
 
-- **Dataset:** `training110000continuous.csv` (110.000 filas, 4 numéricas + 11 lenguajes)
-- **Accuracy Train / Test:** 88.47% / 87.61%
-- **F1-macro:** 0.6399
-- **AUC-ROC (OvR):** 0.9315
+- **Dataset:** `sca_final_training.csv` (286005 filas, 5 variables)
+- **Accuracy Train / Test:** 88.39% / 88.00%
+- **F1-weighted:** 0.866
+- **AUC-ROC (OvR):** 0.925
 
 ### Métricas del modelo de SAST (emplea XGBoost)
 
-- **Dataset:** `sast_training110000continuous.csv` (110.000 filas, 19 variables de entrada)
-- **Accuracy Train / Test:** 84.14% / 78.77%
-- **F1-macro:** 0.5514
-- **AUC-ROC (OvR):** 0.8591
+- **Dataset:** `sast_final_training.csv` (110.056 filas, 19 variables)
+- **Accuracy Train / Test:** 82.18% / 80.12%
+- **F1-weighted:** 0.766
+- **AUC-ROC (OvR):** 0.860
 
 
 ## 4. Estructura del proyecto

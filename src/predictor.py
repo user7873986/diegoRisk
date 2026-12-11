@@ -2,8 +2,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-SCA_MODEL_PATH = "../models/sca_model.joblib"
-SAST_MODEL_PATH = "../models/sast_model.joblib"
+SCA_MODEL_PATH = "../models/sca_model_lg.joblib"
+SAST_MODEL_PATH = "../models/sast_model_lg.joblib"
 
 CATEGORIAS_LENGUAJE_SAST = [
     "ASP.NET", "C", "C#", "C++", "Dart", "Go", "Java", "JavaScript",
@@ -17,9 +17,14 @@ class SCAPredictor:
         bundle = joblib.load(bundle_path)
         self.modelo = bundle["modelo"]
         self.scaler = bundle["scaler"]
+        self.ohe_lenguaje = bundle["ohe_lenguaje"]
         self.columnas_modelo = bundle["columnas_modelo"]
         self.columnas_continuas = bundle["columnas_continuas"]
-        self.columnas_lenguaje = bundle["columnas_lenguaje"]
+        self.columna_lenguaje = bundle["columna_lenguaje"]
+        self.columnas_lenguaje = [
+            c for c in self.columnas_modelo if c not in self.columnas_continuas
+        ]
+        self.usa_log1p = bundle.get("usa_log1p", False)
         self.clases = bundle["clases"]
 
     def predecir(
@@ -28,26 +33,32 @@ class SCAPredictor:
         num_deps: float,
         edad_anios: float,
         contributors: int,
-        edad_paquete_anios: float
+        edad_paquete_anios: float = 0.0
     ) -> dict:
-        fila = {col: 0.0 for col in self.columnas_modelo}
-        fila["num_deps"] = max(0.0, float(num_deps))
-        fila["edad_anios"] = max(0.0, float(edad_anios))
-        fila["contributors"] = max(0.0, float(contributors))
-        fila["edad_paquete_anios"] = max(0.0, float(edad_paquete_anios))
+        fila = {
+            "num_deps": max(0.0, float(num_deps)),
+            "edad_anios": max(0.0, float(edad_anios)),
+            "contribuidores": max(0.0, float(contributors)),
+        }
 
-        # Buscar coincidencia exacta o sin distinguir mayúsculas
-        mapa_langs = {lang.lower(): lang for lang in self.columnas_lenguaje}
-        lang_key = str(Lenguaje).strip().lower()
-
-        if lang_key in mapa_langs:
-            fila[mapa_langs[lang_key]] = 1.0
-        elif "Unknown" in fila:
-            fila["Unknown"] = 1.0
+        mapa_langs = {
+            str(cat).lower(): cat for cat in self.ohe_lenguaje.categories_[0]
+        }
+        lang_raw = str(Lenguaje).strip()
+        lang_val = mapa_langs.get(lang_raw.lower(), lang_raw)
+        ohe_vals = self.ohe_lenguaje.transform(
+            pd.DataFrame({self.columna_lenguaje: [lang_val]})
+        )[0]
+        for col, val in zip(self.columnas_lenguaje, ohe_vals):
+            fila[col] = float(val)
 
         df_entrada = pd.DataFrame([fila])[self.columnas_modelo]
+        if self.usa_log1p:
+            df_entrada[self.columnas_continuas] = np.log1p(
+                df_entrada[self.columnas_continuas]
+            )
         df_entrada[self.columnas_continuas] = self.scaler.transform(
-            df_entrada[self.columnas_continuas]
+            df_entrada[self.columnas_continuas].to_numpy()
         )
 
         pred_idx = int(self.modelo.predict(df_entrada)[0])
@@ -67,17 +78,15 @@ class SASTPredictor:
         bundle = joblib.load(bundle_path)
         self.modelo = bundle["modelo"]
         self.scaler = bundle.get("scaler")
-        self.clases = bundle.get("clases", ["Sin issues", "Media/Baja", "Alta/Crítica"])
-        self.usar_log1p = bundle.get("usar_log1p", True)
-
-        booster_features = self.modelo.get_booster().feature_names
-        self.columnas_modelo = bundle.get("columnas_modelo") or list(booster_features)
-        self.columnas_continuas = bundle.get("columnas_continuas") or [
-            c for c in self.columnas_modelo if c != "language"
+        self.ohe_lenguaje = bundle["ohe_lenguaje"]
+        self.columnas_modelo = bundle["columnas_modelo"]
+        self.columnas_continuas = bundle["columnas_continuas"]
+        self.columna_lenguaje = bundle["columna_lenguaje"]
+        self.columnas_lenguaje = [
+            c for c in self.columnas_modelo if c not in self.columnas_continuas
         ]
-        self.categorias_lenguaje = bundle.get(
-            "categorias_lenguaje", CATEGORIAS_LENGUAJE_SAST
-        )
+        self.usa_log1p = bundle.get("usa_log1p", True)
+        self.clases = bundle.get("clases", ["Sin issues", "Media/Baja", "Alta/Crítica"])
 
     def predecir(
         self,
@@ -122,29 +131,29 @@ class SASTPredictor:
             "branches": max(0.0, float(branches)),
         }
 
-        # Emparejar el lenguaje con las categorías nativas de XGBoost
-        # Si llega un lenguaje fuera de las 18 categorías, pasa como NaN (XGBoost lo gestiona solo)
-        mapa_langs = {lang.lower(): lang for lang in self.categorias_lenguaje}
-        lang_val = mapa_langs.get(str(language).strip().lower(), None)
+        mapa_langs = {
+            str(cat).lower(): cat for cat in self.ohe_lenguaje.categories_[0]
+        }
+        lang_raw = str(language).strip()
+        lang_val = mapa_langs.get(lang_raw.lower(), lang_raw)
+        ohe_vals = self.ohe_lenguaje.transform(
+            pd.DataFrame({self.columna_lenguaje: [lang_val]})
+        )[0]
+        for col, val in zip(self.columnas_lenguaje, ohe_vals):
+            fila[col] = float(val)
 
-        df_entrada = pd.DataFrame([fila])
-        df_entrada["language"] = pd.Categorical(
-            [lang_val], categories=self.categorias_lenguaje
-        )
-        df_entrada = df_entrada[self.columnas_modelo]
+        df_entrada = pd.DataFrame([fila])[self.columnas_modelo]
+        df_entrada[self.columnas_continuas] = df_entrada[self.columnas_continuas].astype(float)
 
-        cols_scaler = (
-            list(self.scaler.feature_names_in_)
-            if self.scaler is not None and hasattr(self.scaler, "feature_names_in_")
-            else self.columnas_continuas
-        )
-        df_entrada[cols_scaler] = df_entrada[cols_scaler].astype(float)
-
-        if self.usar_log1p:
-            df_entrada[cols_scaler] = np.log1p(df_entrada[cols_scaler])
+        if self.usa_log1p:
+            df_entrada[self.columnas_continuas] = np.log1p(
+                df_entrada[self.columnas_continuas]
+            )
 
         if self.scaler is not None:
-            df_entrada[cols_scaler] = self.scaler.transform(df_entrada[cols_scaler])
+            df_entrada[self.columnas_continuas] = self.scaler.transform(
+                df_entrada[self.columnas_continuas].to_numpy()
+            )
 
         pred_idx = int(self.modelo.predict(df_entrada)[0])
         probs = self.modelo.predict_proba(df_entrada)[0]
