@@ -85,13 +85,7 @@ cd diegoRisk
 
 ### Paso 2: Crear entorno virtual e instalar dependencias
 
-**Opción A — Usando `uv` (recomendado, usa `uv.lock`):**
 
-```bash
-uv sync
-```
-
-**Opción B — Usando `pip` estándar:**
 
 ```bash
 python -m venv .venv
@@ -115,7 +109,8 @@ pip install -r requirements.txt
 Ejecución desde el repositorio clonado:
 
 ```bash
-python src/main.py
+cd src
+python main.py
 ```
 Si no teneis ningún repositorio a mano, podéis usar este
 
